@@ -1,0 +1,25 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "O dispositivo xa est\u00e1 configurado",
+            "no_devices_found": "Non se atoparon dispositivos na rede"
+        },
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "description": "Queres configurar {name}?"
+            },
+            "user": {
+                "data": {
+                    "address": "Dispositivo"
+                },
+                "description": "Escolle un dispositivo para configurar"
+            }
+        }
+    },
+    "exceptions": {
+        "no_advertisement": {
+            "message": "O dispositivo co enderezo {address} non est\u00e1 a emitir anuncios: {reason}"
+        }
+    }
+}
