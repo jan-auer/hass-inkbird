@@ -2,7 +2,7 @@
 
 from typing import override
 
-from inkbird_ble import DeviceClass, DeviceKey, SensorUpdate, Units
+from .inkbird_ble import DeviceClass, DeviceKey, SensorUpdate, Units
 
 from homeassistant.components.bluetooth.passive_update_processor import (
     PassiveBluetoothDataProcessor,

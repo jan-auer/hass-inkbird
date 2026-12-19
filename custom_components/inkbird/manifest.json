@@ -58,12 +58,20 @@
     }
   ],
   "categories": ["sensors.temperature_humidity", "appliances_cleaning.cooking"],
-  "codeowners": ["@bdraco"],
+  "codeowners": ["@jan-auer"],
   "config_flow": true,
   "connectivity": ["bluetooth"],
   "dependencies": ["bluetooth_adapters"],
-  "documentation": "https://www.home-assistant.io/integrations/inkbird",
+  "documentation": "https://github.com/jan-auer/hass-inkbird",
   "integration_type": "device",
   "iot_class": "local_push",
-  "requirements": ["inkbird-ble==1.7.1"]
+  "issue_tracker": "https://github.com/jan-auer/hass-inkbird/issues",
+  "requirements": [
+    "bleak-retry-connector>=1.20.0",
+    "bluetooth-data-tools>=1.28.0",
+    "bluetooth-sensor-state-data>=1.8.0",
+    "habluetooth>=6.9.0",
+    "sensor-state-data>=2.2.0"
+  ],
+  "version": "2026.12.2+iamt1.1"
 }

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any, override
 
-from inkbird_ble import INKBIRDBluetoothDeviceData, SensorUpdate
+from .inkbird_ble import INKBIRDBluetoothDeviceData, SensorUpdate
 
 from homeassistant.components.bluetooth import (
     BluetoothReachabilityIntent,

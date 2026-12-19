@@ -2,7 +2,7 @@
 
 from typing import Any, override
 
-from inkbird_ble import INKBIRDBluetoothDeviceData as DeviceData
+from .inkbird_ble import INKBIRDBluetoothDeviceData as DeviceData
 import probatio
 
 from homeassistant.components import bluetooth
