@@ -73,5 +73,5 @@
     "habluetooth>=6.9.0",
     "sensor-state-data>=2.2.0"
   ],
-  "version": "2026.12.2+iamt1.2"
+  "version": "2026.12.2+iamt1.3"
 }

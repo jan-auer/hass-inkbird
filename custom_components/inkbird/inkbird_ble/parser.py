@@ -1232,34 +1232,50 @@ class INKBIRDBluetoothDeviceData(BluetoothData):
         char = service.get_characteristic(dev_info.characteristic_uuid)
         return await client.read_gatt_char(char)
 
-    async def _async_request_iam_t1(self, client: BleakClientWithServiceCache) -> bytes:
-        """Request the IAM-T1's telemetry; the answer ends with its unit frame."""
+    async def _async_request_iam_t1(
+        self, client: BleakClientWithServiceCache, interval_code: int | None = None
+    ) -> bytes:
+        """Request the IAM-T1's telemetry; the answer ends with its unit frame.
+
+        With an interval code, the device's interval frame is then written back
+        with that code. The device keeps the change only if the connection stays
+        up until it echoes the new frame.
+        """
         frames: list[bytes] = []
         partial_frame = bytearray()
         answered = asyncio.Event()
+        echoed = asyncio.Event()
+        new_frame = b""
 
         def _on_notify(_sender: BleakGATTCharacteristic, data: bytearray) -> None:
             for frame in self._take_iam_t1_frames(partial_frame, data):
                 frames.append(frame)
                 if frame[1:3] == IAM_T1_NOTIFY_STATE_PREFIX:
                     answered.set()
+                if frame == new_frame:
+                    echoed.set()
 
         await client.start_notify(IAM_T1_NOTIFY_UUID, _on_notify)
         await client.write_gatt_char(IAM_T1_WRITE_UUID, IAM_T1_REQUEST, response=True)
-        try:
-            async with asyncio.timeout(IAM_T1_POLL_TIMEOUT):
-                await answered.wait()
-        except TimeoutError as err:
-            msg = f"No answer from {self.name} within {IAM_T1_POLL_TIMEOUT}s"
-            raise BleakError(msg) from err
+        await self._async_wait_iam_t1(answered, "answer")
+        if interval_code is not None:
+            new_frame = self._iam_t1_interval_frame(frames, interval_code)
+            await client.write_gatt_char(IAM_T1_WRITE_UUID, new_frame, response=True)
+            await self._async_wait_iam_t1(echoed, "confirmation")
         return b"".join(frames)
 
-    async def _async_write_iam_t1_interval(
-        self, client: BleakClientWithServiceCache, code: int
-    ) -> bytes:
-        """Write the IAM-T1's own interval frame back with a new interval code."""
-        payload = await self._async_request_iam_t1(client)
-        for frame in self._take_iam_t1_frames(bytearray(), bytearray(payload)):
+    async def _async_wait_iam_t1(self, event: asyncio.Event, what: str) -> None:
+        """Wait for the IAM-T1 to send its answer or confirmation."""
+        try:
+            async with asyncio.timeout(IAM_T1_POLL_TIMEOUT):
+                await event.wait()
+        except TimeoutError as err:
+            msg = f"No {what} from {self.name} within {IAM_T1_POLL_TIMEOUT}s"
+            raise BleakError(msg) from err
+
+    def _iam_t1_interval_frame(self, frames: list[bytes], code: int) -> bytes:
+        """Return the IAM-T1's own interval frame with a new interval code."""
+        for frame in frames:
             if (
                 len(frame) == IAM_T1_INTERVAL_NOTIFY_LENGTH
                 and frame[1:3] == IAM_T1_NOTIFY_INTERVAL_PREFIX
@@ -1267,9 +1283,6 @@ class INKBIRDBluetoothDeviceData(BluetoothData):
                 new_frame = bytearray(frame)
                 new_frame[4] = code
                 new_frame[-1] = sum(new_frame[:-1]) & 0xFF
-                await client.write_gatt_char(
-                    IAM_T1_WRITE_UUID, bytes(new_frame), response=True
-                )
                 return bytes(new_frame)
         msg = f"No sampling interval from {self.name}"
         raise BleakError(msg)
@@ -1343,13 +1356,13 @@ class INKBIRDBluetoothDeviceData(BluetoothData):
         if self._device_type is not Model.IAM_T1 or minutes not in codes:
             msg = f"Cannot set a {minutes} min sampling interval on {self.name}"
             raise ValueError(msg)
-        frame = await async_connect_action(
+        payload = await async_connect_action(
             ble_device,
-            lambda client: self._async_write_iam_t1_interval(client, codes[minutes]),
+            lambda client: self._async_request_iam_t1(client, codes[minutes]),
         )
         if TYPE_CHECKING:
-            assert frame is not None
-        self._update_iam_t1_from_raw(frame)
+            assert payload is not None
+        self._update_iam_t1_from_raw(payload)
         return self._finish_update()
 
     def _update_bbq_model(self, data: bytes, _msg_length: int) -> None:
