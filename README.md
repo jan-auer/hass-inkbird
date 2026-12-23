@@ -12,7 +12,8 @@ proxy that empties its two AA batteries in about 50 days, while INKBIRD rates
 them for 18 months or more. This version connects briefly, asks for the
 current reading, and disconnects. It reads once per measurement, and the
 IAM-T1 gets a **Sampling interval** setting (1, 2, 5 or 10 minutes) to choose
-how often the sensor measures.
+how often the sensor measures, and a **CO2 calibration** setting for the offset
+it adds to its CO2 readings.
 
 Everything else is the built-in integration unchanged: same name, same
 devices and entities, same setup. Other INKBIRD models behave exactly as
